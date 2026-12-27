@@ -7,13 +7,6 @@
 
 <title>열흘날씨</title>
 
-<link
-  rel="stylesheet"
-  as="style"
-  crossorigin
-  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css"
-/>
-
 <style>
 
 /* =========================================================
@@ -34,7 +27,7 @@
 
   --ink: #171C21;
   --muted: #65717D;
-  --faint: #A6B0BA;
+  --faint: #626F7E;
 
   --accent: #3D78D3;
   --accent-soft: #EDF4FF;
@@ -80,7 +73,7 @@
 
     --ink: #EDF1F5;
     --muted: #A0ACB8;
-    --faint: #7E8B98;
+    --faint: #A0ACB8;
 
     --accent: #79A9E8;
     --accent-soft: #20344E;
@@ -129,7 +122,7 @@ body {
   color: var(--ink);
 
   font-family:
-    "Pretendard",
+    system-ui,
     -apple-system,
     BlinkMacSystemFont,
     "Apple SD Gothic Neo",
@@ -199,7 +192,7 @@ header {
   background: var(--accent-soft);
   color: var(--accent);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 
   white-space: nowrap;
@@ -208,7 +201,7 @@ header {
 h1 {
   margin: 0;
 
-  font-size: 30px;
+  font-size: clamp(20px, 6vw, 27px);
   line-height: 1.15;
   letter-spacing: -0.045em;
 }
@@ -256,7 +249,7 @@ h1 {
 
   color: var(--ink);
 
-  font-size: 30px;
+  font-size: clamp(20px, 6vw, 27px);
   font-weight: 750;
   line-height: 1.15;
   letter-spacing: -0.045em;
@@ -333,7 +326,7 @@ h1 {
 
   color: var(--faint);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -401,7 +394,7 @@ h1 {
   background: var(--accent-soft);
   color: var(--accent);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -416,7 +409,7 @@ h1 {
   background: var(--surface-soft);
   color: var(--muted);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -425,7 +418,7 @@ h1 {
 
   color: var(--faint);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
 }
 
@@ -463,7 +456,7 @@ h1 {
 
   color: var(--faint);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
 }
 
@@ -498,17 +491,6 @@ h1 {
 .hero-yesterday .up { color: var(--warm); }
 .hero-yesterday .down { color: var(--cool); }
 
-
-/* =========================================================
-   MORNING / AFTERNOON
-========================================================= */
-
-.halves {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-
-  gap: 10px;
-}
 
 /* =========================================================
    시간대 3칸 (시각·온도·강수%) + 하루 옷차림
@@ -553,7 +535,7 @@ h1 {
 }
 
 .t-cell .pill {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 9px;
 }
 
@@ -565,7 +547,7 @@ h1 {
 .t-label {
   color: var(--muted);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
 
   white-space: nowrap;
@@ -574,19 +556,10 @@ h1 {
 .t-split {
   color: var(--warning);
 
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 650;
 
   white-space: nowrap;
-}
-
-.t-agree {
-  margin-top: 8px;
-
-  color: var(--warning);
-
-  font-size: 12px;
-  font-weight: 550;
 }
 
 .outfit-day {
@@ -613,45 +586,6 @@ h1 {
   font-weight: 450;
 }
 
-.half {
-  min-width: 0;
-
-  padding: 14px;
-
-  border-radius: var(--radius-lg);
-
-  background: var(--surface-soft);
-}
-
-.half-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-
-  gap: 8px;
-
-  margin-bottom: 10px;
-}
-
-.half-name {
-  color: var(--muted);
-
-  font-size: 12px;
-  font-weight: 650;
-
-  letter-spacing: -0.01em;
-}
-
-.half-temp {
-  font-size: 21px;
-  font-weight: 720;
-
-  letter-spacing: -0.035em;
-
-  font-variant-numeric: tabular-nums;
-}
-
-
 /* =========================================================
    RAIN PILLS
 ========================================================= */
@@ -669,7 +603,7 @@ h1 {
 
   border-radius: 999px;
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
 
@@ -711,59 +645,6 @@ h1 {
 
 
 /* =========================================================
-   RAIN META
-========================================================= */
-
-.agree {
-  margin-top: 6px;
-
-  color: var(--faint);
-
-  font-size: 10px;
-  line-height: 1.4;
-}
-
-.agree.very-low {
-  color: var(--warning);
-  font-weight: 600;
-}
-
-.warn {
-  display: flex;
-  align-items: flex-start;
-
-  gap: 5px;
-
-  margin-top: 6px;
-
-  color: var(--warning);
-
-  font-size: 10px;
-  font-weight: 550;
-  line-height: 1.4;
-}
-
-.warn-icon {
-  display: inline-grid;
-  place-items: center;
-
-  flex: 0 0 auto;
-
-  width: 14px;
-  height: 14px;
-
-  margin-top: 1px;
-
-  border-radius: 50%;
-
-  background: var(--warning-soft);
-
-  font-size: 9px;
-  font-weight: 800;
-}
-
-
-/* =========================================================
    OUTFIT
 ========================================================= */
 
@@ -789,7 +670,7 @@ h1 {
 
   color: var(--faint);
 
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -813,7 +694,7 @@ h1 {
   background: var(--surface);
   color: var(--ink);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 520;
   line-height: 1.2;
 }
@@ -823,7 +704,7 @@ h1 {
 
   color: var(--faint);
 
-  font-size: 10px;
+  font-size: 12px;
 }
 
 
@@ -853,7 +734,7 @@ h1 {
 .section-note {
   color: var(--faint);
 
-  font-size: 11px;
+  font-size: 12px;
 }
 
 
@@ -870,15 +751,15 @@ h1 {
   flex-direction: column;
 }
 
-.days details {
+.days > details {
   border-bottom: 1px solid var(--line);
 }
 
-.days details:last-child {
+.days > details:last-child {
   border-bottom: 0;
 }
 
-.days summary {
+.days > details > summary {
   list-style: none;
 
   display: grid;
@@ -886,7 +767,7 @@ h1 {
   grid-template-columns:
     54px
     minmax(0, 1fr)
-    88px
+    110px
     15px;
 
   gap: 9px;
@@ -905,21 +786,21 @@ h1 {
   -webkit-tap-highlight-color: transparent;
 }
 
-.days summary::-webkit-details-marker {
+.days > details > summary::-webkit-details-marker {
   display: none;
 }
 
-.days summary::marker {
+.days > details > summary::marker {
   display: none;
 }
 
 @media (hover: hover) {
-  .days summary:hover {
+  .days > details > summary:hover {
     background: var(--surface-hover);
   }
 }
 
-.days summary:active {
+.days > details > summary:active {
   transform: scale(0.995);
 }
 
@@ -949,7 +830,7 @@ h1 {
 
   color: var(--faint);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -971,7 +852,8 @@ h1 {
 .d-range .hi {
   flex: 0 0 auto;
 
-  width: 29px;
+  min-width: 32px;
+  white-space: nowrap;
 
   font-size: 13px;
 
@@ -997,7 +879,7 @@ h1 {
 
   flex: 1;
 
-  min-width: 24px;
+  min-width: 0;
   height: 5px;
 
   overflow: hidden;
@@ -1024,11 +906,11 @@ h1 {
 }
 
 
-/* compact AM/PM rain */
+/* 오전·오후·저녁 강수 요약 */
 
 .d-rain {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 
   gap: 4px;
 
@@ -1042,7 +924,7 @@ h1 {
 
   min-width: 0;
 
-  padding: 4px 3px;
+  padding: 4px 1px;
 
   border-radius: 8px;
 
@@ -1054,7 +936,7 @@ h1 {
 .rain-mini .time {
   color: var(--faint);
 
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1063,7 +945,7 @@ h1 {
 
   color: var(--muted);
 
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 
   font-variant-numeric: tabular-nums;
@@ -1108,7 +990,7 @@ h1 {
   transform: rotate(45deg);
 }
 
-.days details[open] .chevron {
+.days > details[open] .chevron {
   transform: rotate(180deg);
 }
 
@@ -1121,11 +1003,6 @@ h1 {
     17px
     17px;
 }
-
-.d-detail .halves {
-  padding-top: 2px;
-}
-
 
 /* =========================================================
    FORECAST INFO / FOOTNOTE
@@ -1165,14 +1042,14 @@ h1 {
 
   gap: 8px;
 
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
 .info-row strong {
   color: var(--muted);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1202,7 +1079,7 @@ h1 {
 
   color: var(--muted);
 
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 
   cursor: pointer;
@@ -1249,7 +1126,7 @@ h1 {
 
   color: var(--faint);
 
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.65;
 }
 
@@ -1262,7 +1139,7 @@ h1 {
 
   color: var(--faint);
 
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1303,29 +1180,19 @@ h1 {
     padding: 17px;
   }
 
-  .half {
-    padding: 12px;
-  }
-
-  .halves {
-    gap: 8px;
-  }
-
   .hero-temps {
     margin-bottom: 20px;
   }
 
-  .days summary {
+  .days > details > summary {
     grid-template-columns:
       48px
       minmax(0, 1fr)
-      76px
+      99px
       13px;
 
-    gap: 7px;
-
-    padding-left: 14px;
-    padding-right: 14px;
+    gap: 5px;
+    padding-inline: 10px;
   }
 
   .d-detail {
@@ -1333,13 +1200,11 @@ h1 {
     padding-right: 14px;
   }
 
-  .rain-mini .time {
-    font-size: 7px;
-  }
+  .rain-mini .time, .rain-mini .chance { font-size: 11px; }
 
-  .rain-mini .chance {
-    font-size: 9px;
-  }
+  .d-range { gap: 3px; }
+  .t-cell { padding-inline: 2px; }
+  .t-temp { font-size: 19px; }
 
 }
 
@@ -1360,6 +1225,26 @@ h1 {
 
 }
 
+.t-label, .t-split, .t-source {
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+  line-height: 1.4;
+}
+.t-cell { min-width: 0; }
+.t-source, .providers { font-size: 12px; color: var(--muted); }
+.providers { margin: 10px 0; }
+.providers summary { cursor: pointer; font-weight: 600; }
+.providers ul { list-style: none; margin: 6px 0; padding: 0; }
+.providers li { padding: 5px 0; border-top: 1px solid var(--line); }
+.stale { color: var(--warning); font-size: 13px; font-weight: 600; }
+@media (max-width: 355px) {
+  .bar { display: none; }
+  .d-range { justify-content: space-between; }
+  .d-range .lo, .d-range .hi { font-size: 12px; }
+  .days > details > summary { grid-template-columns: 42px minmax(0, 1fr) 99px 10px; gap: 4px; padding-inline: 8px; }
+  .hero-temps .temp-block strong { font-size: 36px; }
+}
 </style>
 <!-- PWA -->
 <link rel="manifest" href="./manifest.webmanifest">
@@ -1419,34 +1304,6 @@ function rainRank(p) {
 }
 
 
-function pill(rain) {
-
-  if (
-    rain == null ||
-    rain["확률"] == null
-  ) {
-    return "";
-  }
-
-  const rank = rainRank(rain["확률"]);
-
-  const shortText =
-    rain["짧은문구"]
-      ? " · " + esc(rain["짧은문구"])
-      : "";
-
-  return (
-    '<span class="pill r' +
-    rank +
-    '">' +
-    esc(rain["확률"]) +
-    "%" +
-    shortText +
-    "</span>"
-  );
-}
-
-
 function rainMini(name, rain) {
 
   if (
@@ -1487,43 +1344,6 @@ function rainMini(name, rain) {
 }
 
 
-function rainMeta(rain) {
-
-  if (rain == null) {
-    return "";
-  }
-
-  let html = "";
-
-  if (rain["일치도문구"]) {
-
-    html +=
-      '<div class="agree' +
-      (
-        rain["일치도"] === "VERY_LOW"
-          ? " very-low"
-          : ""
-      ) +
-      '">' +
-      esc(rain["일치도문구"]) +
-      "</div>";
-  }
-
-  if (rain["경고"]) {
-
-    html +=
-      '<div class="warn">' +
-        '<span class="warn-icon">!</span>' +
-        '<span>' +
-          esc(rain["경고"]) +
-        '</span>' +
-      '</div>';
-  }
-
-  return html;
-}
-
-
 /* =========================================================
    OUTFIT
 ========================================================= */
@@ -1559,100 +1379,49 @@ function outfitRow(title, items) {
 
 
 /* =========================================================
-   MORNING / AFTERNOON CARD
-========================================================= */
-
-function half(name, part) {
-
-  if (!part) {
-    return "";
-  }
-
-  const temp =
-    part["기준온도"] != null
-      ? esc(part["기준온도"]) + "°"
-      : "—";
-
-  return (
-    '<div class="half">' +
-
-      '<div class="half-head">' +
-
-        '<span class="half-name">' +
-          esc(name) +
-        '</span>' +
-
-        '<span class="half-temp">' +
-          temp +
-        '</span>' +
-
-      '</div>' +
-
-      pill(part["강수"]) +
-
-      rainMeta(part["강수"]) +
-
-      '<div class="outfits">' +
-        outfitRow("외투", part["외투"]) +
-        outfitRow("상의", part["상의"]) +
-      '</div>' +
-
-    '</div>'
-  );
-}
-
-
-/* =========================================================
    시간대 3칸 + 하루 옷차림
 ========================================================= */
 
+const slots = [["오전", "오전 9시"], ["오후", "오후 1시"], ["저녁", "오후 7시"]];
+
 function timeCell(name, part) {
-
-  if (!part) {
-    return "";
-  }
-
-  const temp =
-    part["기준온도"] != null
-      ? esc(part["기준온도"]) + "°"
-      : "—";
-
-  const rain = part["강수"];
-
-  let rainHtml = '<span class="t-norain">&nbsp;</span>';
-  if (rain && rain["확률"] != null) {
-    rainHtml =
-      '<span class="pill r' + rainRank(rain["확률"]) + '">' +
-        rain["확률"] + "%" +
-      "</span>" +
-      (rain["짧은문구"]
-        ? '<div class="t-label">' + esc(rain["짧은문구"]) + "</div>"
-        : "") +
-      (rain["일치도"] === "VERY_LOW"
-        ? '<div class="t-split">⚠ 예보 엇갈림</div>'
-        : "");
-  }
-
-  return (
-    '<div class="t-cell">' +
-      '<div class="t-name">' + esc(name) + "</div>" +
-      '<div class="t-temp">' + temp + "</div>" +
-      rainHtml +
-    "</div>"
-  );
+  const temp = part?.기준온도;
+  const approx = part?.온도산출방식?.endsWith("추정");
+  const rain = part?.강수;
+  const p = rain?.확률;
+  const period = rain?.범위;
+  const notes = [];
+  if (part?.지난시각 && (temp != null || p != null)) notes.push("이전 예보");
+  if (period && period !== "시간별") notes.push(period + " 전체 확률");
+  const warning = {VERY_LOW: "⚠ 예보 엇갈림", MINORITY: "소수 의견 있음",
+                   INSUFFICIENT: "비교 자료 부족"}[rain?.일치도];
+  // 구버전 캐시에는 강수 형태가 없어 '비'로 단정한 이전 문구를 쓰지 않는다.
+  const label = rain?.형태 ? rain.짧은문구 : null;
+  return `<div class="t-cell">
+    <div class="t-name">${esc(name)}</div>
+    <div class="t-temp">${temp == null ? "—" : (approx ? "약 " : "") + esc(temp) + "°"}</div>
+    ${p == null ? '<span class="t-source">강수 자료 없음</span>'
+      : `<span class="pill r${rainRank(p)}">${esc(p)}%</span>`}
+    ${label ? `<div class="t-label">${esc(label)}</div>` : ""}
+    ${notes.map(note => `<div class="t-source">${esc(note)}</div>`).join("")}
+    ${warning ? `<div class="t-split">${warning}</div>` : ""}
+  </div>`;
 }
 
-function timesRow(d) {
-  return (
-    '<div class="times">' +
-      timeCell("오전 9시", d["오전"]) +
-      timeCell("오후 1시", d["오후"]) +
-      timeCell("오후 7시", d["저녁"]) +
-    "</div>"
-  );
+function timesRow(day) {
+  const cells = slots.map(([key, title]) => timeCell(title, day[key])).join("");
+  const names = {ACCUWEATHER: "아큐웨더", KMA: "기상청", TWC: "웨더채널", WEATHERNEWS: "웨더뉴스"};
+  const rows = slots.map(([key, title]) => {
+    const rain = day[key]?.강수;
+    if (!rain?.제공사별) return "";
+    const values = Object.entries(rain.제공사별)
+      .map(([k, v]) => esc(names[k] || k) + " " + esc(v) + "%");
+    const when = rain.범위 === "시간별" ? title : title + " 칸 · " + rain.범위 + " 전체";
+    return `<li><b>${esc(when)}</b> · ${esc(rain.일치도문구)}<br>${values.join(" · ")}</li>`;
+  }).join("");
+  return `<div class="times">${cells}</div>` + (rows
+    ? `<details class="providers"><summary>제공사별 강수확률 비교</summary><ul>${rows}</ul></details>` : "");
 }
-
-// 일치도 경고는 각 시간대 칸 안에서 개별 표시한다 (timeCell 참고)
 
 function outfitBlock(d) {
 
@@ -1664,10 +1433,10 @@ function outfitBlock(d) {
 
   return (
     '<div class="outfit-day">' +
-      '<div class="outfit-title">하루 옷차림 <span>아침·낮·저녁 모두 고려</span></div>' +
+      '<div class="outfit-title">하루 옷차림 <span>예보가 있는 시간대 기준</span></div>' +
       '<div class="outfits">' +
         outfitRow("외투", o["외투"]) +
-        outfitRow("상의", o["상의"]) +
+        (o["상의"]?.length ? outfitRow("상의", o["상의"]) : "") +
       "</div>" +
     "</div>"
   );
@@ -1695,6 +1464,30 @@ function dateLabel(iso) {
    RENDER
 ========================================================= */
 
+function koreaDate() {
+  return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+}
+
+function overview(days, cmp) {
+  const rainy = days.filter(d => slots.some(([key]) => d[key]?.강수?.확률 >= 60)).length;
+  const missing = days.some(d => slots.some(([key]) => d[key]?.강수?.확률 == null));
+  const title = days.length === 10 ? "열흘" : days.length + "일";
+  const line = (name, delta, avg, normal) => {
+    const change = Math.abs(delta) <= 0.3 ? "<b>평년 수준</b>"
+      : `<b class="${delta > 0 ? "up" : "down"}">${Math.abs(delta).toFixed(1)}° ${delta > 0 ? "높음" : "낮음"}</b>`;
+    return `<div class="ov-line">${name}기온 ${change}
+      <span class="ov-avg">(평균 ${esc(avg)}° · 평년 ${esc(normal)}°)</span></div>`;
+  };
+  const summary = rainy ? "강수확률 60% 이상인 날 " + rainy + "일"
+    : missing ? "확인된 강수확률 중 60% 이상 없음" : "강수확률 60% 이상인 날은 없어요";
+  return `<section class="card overview">
+    <div class="ov-title">${title} 요약${cmp ? " · 평년(1991~2020, 서울 기준) 대비" : ""}</div>
+    ${cmp ? line("최저", cmp.최저차, cmp.예보최저평균, cmp.평년최저평균)
+          + line("최고", cmp.최고차, cmp.예보최고평균, cmp.평년최고평균) : ""}
+    <div class="ov-sub">${summary}${missing ? " · 일부 자료 없음" : ""}</div>
+  </section>`;
+}
+
 function render(
   region,
   updated,
@@ -1718,19 +1511,11 @@ function render(
      갱신 주기 사이에도 지난 날짜가 표시되지 않도록 필터링
   ------------------------------------------------------- */
 
-  const now = new Date();
-
-  const todayIso =
-    now.getFullYear() +
-    "-" +
-    String(
-      now.getMonth() + 1
-    ).padStart(2, "0") +
-    "-" +
-    String(
-      now.getDate()
-    ).padStart(2, "0");
-
+  const todayIso = koreaDate();
+  const stamp = region.업데이트 || updated || "";
+  const sameDay = stamp.slice(0, 10) === todayIso;
+  const age = Date.now() - Date.parse(stamp.replace(" KST", "+09:00").replace(" ", "T"));
+  const stale = !navigator.onLine || region.갱신실패 || !sameDay || !Number.isFinite(age) || age > 8 * 3600000;
 
   const days =
     (region["일자별"] || [])
@@ -1738,17 +1523,6 @@ function render(
         d =>
           d["날짜"] >= todayIso
       );
-
-
-  if (!days.length) {
-
-    document.getElementById("app").innerHTML =
-      '<div class="empty">' +
-        '표시할 예보가 없어요.' +
-      '</div>';
-
-    return;
-  }
 
 
   /* -------------------------------------------------------
@@ -1808,7 +1582,7 @@ function render(
       ) +
       ">" +
       esc(
-        allRegions[code]["지역명"]
+        allRegions[code]["지역명"].split(" ").slice(-2).join(" ")
       ) +
       "</option>";
   }
@@ -1828,7 +1602,7 @@ function render(
         '</span>' +
 
         '<span class="source-badge">' +
-          '4사 통합 예보' +
+          esc(region.제공사?.length ? region.제공사.length + '사 통합 예보' : '통합 예보') +
         '</span>' +
 
       '</div>' +
@@ -1847,10 +1621,11 @@ function render(
       '</h1>' +
 
       '<div class="updated">' +
-        esc(updated || "") +
+        esc(stamp) +
         " 업데이트" +
       '</div>' +
 
+      (stale ? '<div role="status" class="stale">저장된 예보예요. 갱신 시각을 확인해 주세요.</div>' : "") +
       '<a class="naver-weather-link" ' +
         'href="https://weather.naver.com/today/' +
         encodeURIComponent(selectedCode) +
@@ -1867,290 +1642,253 @@ function render(
      열흘 요약 (평년 대비)
   ======================================================= */
 
-  const cmp = region["평년비교"];
-  if (cmp) {
-    const phrase = v => {
-      if (v >= 0.3) return '<b class="up">' + v.toFixed(1) + "° 높음</b>";
-      if (v <= -0.3) return '<b class="down">' + Math.abs(v).toFixed(1) + "° 낮음</b>";
-      return "<b>평년 수준</b>";
-    };
-    const rainyDays = days.filter(d => {
-      const a = d["오전"] && d["오전"]["강수"], p = d["오후"] && d["오후"]["강수"];
-      return Math.max(a ? a["확률"] : 0, p ? p["확률"] : 0) >= 60;
-    }).length;
-    const avgPart = (fk, nk) =>
-      (cmp[fk] != null && cmp[nk] != null)
-        ? " <span class=\"ov-avg\">(열흘 평균 " + cmp[fk] + "° · 평년 " + cmp[nk] + "°)</span>"
-        : "";
-    html +=
-      '<section class="card overview">' +
-        '<div class="ov-title">열흘 요약 · 평년(1991~2020, 서울 기준) 대비</div>' +
-        '<div class="ov-line">최저기온 ' + phrase(cmp["최저차"]) + avgPart("예보최저평균", "평년최저평균") + '</div>' +
-        '<div class="ov-line">최고기온 ' + phrase(cmp["최고차"]) + avgPart("예보최고평균", "평년최고평균") + '</div>' +
-        '<div class="ov-sub">' +
-          (rainyDays > 0
-            ? "비 올 만한 날(확률 60% 이상) " + rainyDays + "일"
-            : "열흘간 큰 비 소식은 없어요") +
-        '</div>' +
-      '</section>';
-  }
+  if (!days.length) {
+    html += '<div class="empty">표시할 예보가 없어요. 다른 지역을 선택하거나 새로고침해 주세요.</div>';
+  } else {
+    html += overview(days, sameDay && days.length === 10 ? region.평년비교 : null);
 
-
-  /* =======================================================
-     TODAY HERO
-  ======================================================= */
-
-  // 어제 대비 (최저·최고): 오늘 날짜가 맞을 때만 표시
-  let yesterdayLine = "";
-  const ycmp = region["어제비교"];
-  if (ycmp && today["날짜"] === todayIso) {
-    const part = (label, v) =>
-      v > 0 ? label + ' <b class="up">' + v + '° 높음</b>'
-      : v < 0 ? label + ' <b class="down">' + Math.abs(v) + '° 낮음</b>'
-      : null;
-    const lo = part("최저", ycmp["최저차"]);
-    const hi = part("최고", ycmp["최고차"]);
-    const body =
-      (lo || hi)
-        ? "어제보다 " + [lo || "최저 그대로", hi || "최고 그대로"].join(" · ")
-        : "어제와 최저·최고 기온이 같아요";
-    yesterdayLine = '<div class="hero-yesterday">' + body + '</div>';
-  }
-
-  html +=
-    '<section class="card hero">' +
-
-      '<div class="hero-date">' +
-
-        '<strong>' +
-          dateLabel(today["날짜"]) +
-          " · " +
-          esc(today["요일"]) +
-          "요일" +
-        '</strong>' +
-
-        (
-          today["날짜"] === todayIso
-            ? '<span class="today-tag">오늘</span>'
-            : ""
-        ) +
-
-        (
-          today["계절"]
-            ? '<span class="season-tag">' + esc(today["계절"]) + ' 날씨</span>'
-            : ""
-        ) +
-
-      '</div>' +
-
-
-      '<div class="hero-temps">' +
-
-        '<div class="temp-block">' +
-
-          '<strong class="lo">' +
-            esc(today["최저온도"]) +
-            '°' +
-          '</strong>' +
-
-          '<small>최저</small>' +
-
-        '</div>' +
-
-        '<span class="dash">—</span>' +
-
-        '<div class="temp-block">' +
-
-          '<strong class="hi">' +
-            esc(today["최고온도"]) +
-            '°' +
-          '</strong>' +
-
-          '<small>최고</small>' +
-
-        '</div>' +
-
-      '</div>' +
-
-      yesterdayLine +
-
-      timesRow(today) +
-      outfitBlock(today) +
-
-    '</section>';
-
-
-  /* =======================================================
-     NEXT DAYS
-  ======================================================= */
-
-  const futureDays =
-    days.slice(1);
-
-
-  if (futureDays.length) {
+    // 어제 대비 (최저·최고): 오늘 날짜가 맞을 때만 표시
+    let yesterdayLine = "";
+    const ycmp = region["어제비교"];
+    if (ycmp && sameDay && today["날짜"] === todayIso && (!ycmp.날짜 || ycmp.날짜 === todayIso)) {
+      const part = (label, v) =>
+        v > 0 ? label + ' <b class="up">' + v + '° 높음</b>'
+        : v < 0 ? label + ' <b class="down">' + Math.abs(v) + '° 낮음</b>'
+        : null;
+      const lo = part("최저", ycmp["최저차"]);
+      const hi = part("최고", ycmp["최고차"]);
+      const body =
+        (lo || hi)
+          ? "어제 예보보다 " + [lo || "최저 그대로", hi || "최고 그대로"].join(" · ")
+          : "어제 예보와 최저·최고 기온이 같아요";
+      yesterdayLine = '<div class="hero-yesterday">' + body + '</div>';
+    }
 
     html +=
-      '<section class="forecast-section">' +
+      '<section class="card hero">' +
 
-        '<div class="section-head">' +
+        '<div class="hero-date">' +
 
-          '<h2 class="section-title">' +
-            '앞으로 ' +
-            futureDays.length +
-            '일' +
-          '</h2>' +
+          '<strong>' +
+            dateLabel(today["날짜"]) +
+            " · " +
+            esc(today["요일"]) +
+            "요일" +
+          '</strong>' +
 
-          '<span class="section-note">' +
-            '눌러서 옷차림 보기' +
-          '</span>' +
+          (
+            today["날짜"] === todayIso
+              ? '<span class="today-tag">오늘</span>'
+              : ""
+          ) +
+
+          (
+            today["계절"]
+              ? '<span class="season-tag">' + esc(today["계절"]) + ' 날씨</span>'
+              : ""
+          ) +
 
         '</div>' +
 
-        '<div class="card days">';
 
+        '<div class="hero-temps">' +
 
-    for (
-      const d
-      of futureDays
-    ) {
+          '<div class="temp-block">' +
 
-      const lo =
-        d["최저온도"];
+            '<strong class="lo">' +
+              esc(today["최저온도"]) +
+              '°' +
+            '</strong>' +
 
-
-      const hi =
-        d["최고온도"];
-
-
-      const left =
-        (
-          (
-            lo - gMin
-          ) / span
-        ) * 100;
-
-
-      const width =
-        Math.max(
-          (
-            (
-              hi - lo
-            ) / span
-          ) * 100,
-          4
-        );
-
-
-      html +=
-
-        '<details>' +
-
-          '<summary>' +
-
-
-            /* DATE */
-
-            '<span class="d-date">' +
-
-              '<span class="dd">' +
-                dateLabel(
-                  d["날짜"]
-                ) +
-              '</span>' +
-
-              '<span class="wd">' +
-                esc(
-                  d["요일"]
-                ) +
-                '요일' +
-              '</span>' +
-
-            '</span>' +
-
-
-            /* TEMP RANGE */
-
-            '<span class="d-range">' +
-
-              '<span class="lo">' +
-                esc(lo) +
-                '°' +
-              '</span>' +
-
-              '<span class="bar">' +
-
-                '<i style="' +
-                  'left:' +
-                  left.toFixed(1) +
-                  "%;" +
-                  'width:' +
-                  width.toFixed(1) +
-                  '%">' +
-                '</i>' +
-
-              '</span>' +
-
-              '<span class="hi">' +
-                esc(hi) +
-                '°' +
-              '</span>' +
-
-            '</span>' +
-
-
-            /* RAIN */
-
-            '<span class="d-rain">' +
-
-              rainMini(
-                "오전",
-                d["오전"] &&
-                d["오전"]["강수"]
-              ) +
-
-              rainMini(
-                "오후",
-                d["오후"] &&
-                d["오후"]["강수"]
-              ) +
-
-            '</span>' +
-
-
-            '<span class="chevron" aria-hidden="true"></span>' +
-
-
-          '</summary>' +
-
-
-          /* DETAIL */
-
-          '<div class="d-detail">' +
-
-            (
-              d["계절"]
-                ? '<div class="d-season">' + esc(d["계절"]) + ' 날씨' +
-                  (d["일출"] ? ' · 일출 ' + esc(d["일출"]) : "") +
-                  '</div>'
-                : ""
-            ) +
-
-            timesRow(d) +
-            outfitBlock(d) +
+            '<small>최저</small>' +
 
           '</div>' +
 
+          '<span class="dash">—</span>' +
 
-        '</details>';
+          '<div class="temp-block">' +
+
+            '<strong class="hi">' +
+              esc(today["최고온도"]) +
+              '°' +
+            '</strong>' +
+
+            '<small>최고</small>' +
+
+          '</div>' +
+
+        '</div>' +
+
+        yesterdayLine +
+
+        timesRow(today) +
+        outfitBlock(today) +
+
+      '</section>';
+
+
+    /* =======================================================
+       NEXT DAYS
+    ======================================================= */
+
+    const futureDays =
+      days.slice(1);
+
+
+    if (futureDays.length) {
+
+      html +=
+        '<section class="forecast-section">' +
+
+          '<div class="section-head">' +
+
+            '<h2 class="section-title">' +
+              '앞으로 ' +
+              futureDays.length +
+              '일' +
+            '</h2>' +
+
+            '<span class="section-note">' +
+              '눌러서 옷차림 보기' +
+            '</span>' +
+
+          '</div>' +
+
+          '<div class="card days">';
+
+
+      for (
+        const d
+        of futureDays
+      ) {
+
+        const lo =
+          d["최저온도"];
+
+
+        const hi =
+          d["최고온도"];
+
+
+        const left =
+          (
+            (
+              lo - gMin
+            ) / span
+          ) * 100;
+
+
+        const width =
+          Math.max(
+            (
+              (
+                hi - lo
+              ) / span
+            ) * 100,
+            4
+          );
+
+
+        html +=
+
+          '<details>' +
+
+            '<summary>' +
+
+
+              /* DATE */
+
+              '<span class="d-date">' +
+
+                '<span class="dd">' +
+                  dateLabel(
+                    d["날짜"]
+                  ) +
+                '</span>' +
+
+                '<span class="wd">' +
+                  esc(
+                    d["요일"]
+                  ) +
+                  '요일' +
+                '</span>' +
+
+              '</span>' +
+
+
+              /* TEMP RANGE */
+
+              '<span class="d-range">' +
+
+                '<span class="lo">' +
+                  esc(lo) +
+                  '°' +
+                '</span>' +
+
+                '<span class="bar">' +
+
+                  '<i style="' +
+                    'left:' +
+                    left.toFixed(1) +
+                    "%;" +
+                    'width:' +
+                    width.toFixed(1) +
+                    '%">' +
+                  '</i>' +
+
+                '</span>' +
+
+                '<span class="hi">' +
+                  esc(hi) +
+                  '°' +
+                '</span>' +
+
+              '</span>' +
+
+
+              /* RAIN */
+
+              '<span class="d-rain">' +
+
+                slots.map(([key]) => rainMini(key, d[key]?.강수)).join("") +
+              '</span>' +
+
+
+              '<span class="chevron" aria-hidden="true"></span>' +
+
+
+            '</summary>' +
+
+
+            /* DETAIL */
+
+            '<div class="d-detail">' +
+
+              (
+                d["계절"]
+                  ? '<div class="d-season">' + esc(d["계절"]) + ' 날씨' +
+                    (d["일출"] ? ' · 일출 ' + esc(d["일출"]) : "") +
+                    '</div>'
+                  : ""
+              ) +
+
+              timesRow(d) +
+              outfitBlock(d) +
+
+            '</div>' +
+
+
+          '</details>';
+      }
+
+
+      html +=
+          '</div>' +
+        '</section>';
     }
 
 
-    html +=
-        '</div>' +
-      '</section>';
   }
-
 
   /* =======================================================
      FORECAST METHOD
@@ -2169,14 +1907,14 @@ function render(
         '<div class="info-row">' +
           '<strong>온도</strong>' +
           '<span>' +
-            '4사 예보 중 극단값을 제외한 평균' +
+            '제공된 기온의 중앙값' +
           '</span>' +
         '</div>' +
 
         '<div class="info-row">' +
           '<strong>강수</strong>' +
           '<span>' +
-            '4사 강수확률의 중앙값, 크게 엇갈리면 ⚠로 표시' +
+            '제공된 강수확률의 중앙값, 크게 엇갈리면 ⚠로 표시' +
           '</span>' +
         '</div>' +
 
@@ -2200,13 +1938,13 @@ function render(
 
           '<p>' +
             '온도는 기상청·아큐웨더·웨더채널·웨더뉴스 ' +
-            '4사 예보에서 최고·최저를 제외한 나머지를 평균합니다.' +
+            '중 값이 있는 곳의 중앙값을 사용합니다. 추정 기온에는 ‘약’을 표시합니다.' +
           '</p>' +
 
           '<p>' +
             '강수확률은 4사 예보의 중앙값 하나로 통합합니다(값을 주지 않는 업체는 빼고 계산). ' +
             '업체 간 엇갈림(불확실성)은 확률에 섞지 않고, ' +
-            '크게 엇갈릴 때만 ⚠ 표시로 따로 알립니다.' +
+            '큰 차이와 소수 의견, 비교 자료 부족을 표시합니다. 시간별 확률이 없으면 반일 확률을 구분해 표시합니다. 비·눈은 제공사가 명시한 현상만 표시합니다.' +
           '</p>' +
 
           '<p>' +
@@ -2281,76 +2019,35 @@ function render(
    FETCH DATA
 ========================================================= */
 
-fetch(
-  "data.json?ts=" +
-  Date.now()
-)
+let lastDay = koreaDate();
+let pending = false;
+async function loadWeather() {
+  if (pending) return;
+  pending = true;
+  try {
+    const response = await fetch("data.json?ts=" + Date.now(), {cache: "no-store"});
+    if (!response.ok) throw new Error(response.status);
+    const data = await response.json();
+    const regions = data.지역들;
+    let code = document.getElementById("regionSel")?.value;
+    try { code ||= localStorage.getItem("yeolheul-region"); } catch {}
+    if (!Object.prototype.hasOwnProperty.call(regions, code)) code = data.기본지역;
+    render(regions[code], data.업데이트, regions, code);
+    lastDay = koreaDate();
+  } catch {
+    document.getElementById("app").innerHTML =
+      '<div class="empty">예보를 불러오지 못했어요.<br>잠시 후 새로고침해 주세요.</div>';
+  } finally {
+    pending = false;
+  }
+}
 
-  .then(
-    r => {
-
-      if (!r.ok) {
-        throw new Error(
-          r.status
-        );
-      }
-
-      return r.json();
-    }
-  )
-
-  .then(
-    d => {
-
-      const regions =
-        d["지역들"] || {};
-
-
-      let code = null;
-
-
-      try {
-
-        code =
-          localStorage.getItem(
-            "yeolheul-region"
-          );
-
-      } catch (err) {}
-
-
-      if (
-        !code ||
-        !regions[code]
-      ) {
-
-        code =
-          d["기본지역"];
-      }
-
-
-      render(
-        regions[code],
-        d["업데이트"],
-        regions,
-        code
-      );
-    }
-  )
-
-  .catch(
-    () => {
-
-      document
-        .getElementById("app")
-        .innerHTML =
-
-        '<div class="empty">' +
-          '예보를 불러오지 못했어요.<br>' +
-          '잠시 후 새로고침해 주세요.' +
-        '</div>';
-    }
-  );
+loadWeather();
+setInterval(() => { if (lastDay !== koreaDate()) loadWeather(); }, 60000);
+window.addEventListener("online", loadWeather);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) loadWeather();
+});
 
 </script>
 

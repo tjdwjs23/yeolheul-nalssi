@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 네이버 날씨 비교 페이지를 스크래핑해 계산된 10일 예보를 data.json으로 저장.
-GitHub Actions가 하루 3번(한국시간 6·12·18시) 실행한다.
+GitHub Actions에서 외부 호출과 자체 예약으로 실행한다.
 
 강수확률 통합 방식 (단순 평균 사용 안 함):
   확률 = 4사 중앙값 (극단값에 강건)
@@ -13,6 +13,8 @@ import math
 import re
 import time
 import urllib.request
+from pathlib import Path
+from statistics import median
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
       "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36")
@@ -60,11 +62,11 @@ REGIONS = [
 # 최종 확률 → 문구 / 짧은문구: (상한(미포함), 문구, 짧은문구)
 # 확률 문구는 사건 확률만 말한다 — 업체 간 불일치(불확실성)는 일치도 필드가 전담.
 RAIN_LABELS = [
-    (20, "비 가능성 매우 낮음", "거의 안 옴"),
-    (40, "비 가능성 낮음", "가능성 낮음"),
-    (60, "비가 올 수도 있음", "가능성 반반"),
-    (80, "비 올 가능성 높음", "가능성 높음"),
-    (101, "비 올 가능성 매우 높음", "비 유력"),
+    (20, "강수 가능성 매우 낮음", "거의 안 옴"),
+    (40, "강수 가능성 낮음", "가능성 낮음"),
+    (60, "강수 가능성 보통", "가능성 반반"),
+    (80, "강수 가능성 높음", "가능성 높음"),
+    (101, "강수 가능성 매우 높음", "강수 유력"),
 ]
 
 # 예보 일치도: Spread(최고-최저) 상한(포함) → (코드, 문구)
@@ -117,7 +119,7 @@ def fetch_daily_normals(start_date, end_date):
         cur += datetime.timedelta(days=1)
     table = {k: v for k, v in table.items() if k in wanted}
     expected = (end_date - start_date).days + 1
-    if len(table) < expected - 1:  # 2/29 등 한두 개 빠지는 건 허용
+    if len(table) < expected - 1:  # 2/29 등 하루 누락은 허용
         raise ValueError("일별 평년값 %d/%d일치만 수신" % (len(table), expected))
     return table
 
@@ -186,23 +188,51 @@ CLOTHES_BANDS = [
     (20, 23, ["얇은 가디건"], ["긴팔 티셔츠", "셔츠", "블라우스", "후드티"]),
     (17, 20, ["얇은 니트", "얇은 가디건", "얇은 재킷", "바람막이"], ["후드티", "스웨트셔츠(맨투맨)"]),
     (12, 17, ["재킷", "가디건", "야상"], ["스웨트셔츠(맨투맨)", "셔츠", "기모 후드티"]),
-    (9, 12, ["재킷", "야상", "점퍼", "트렌치 코트"], []),
-    (5, 9, ["(울)코트", "가죽 재킷"], []),
-    (None, 5, ["패딩", "두꺼운 코트"], []),
+    (9, 12, ["재킷", "점퍼", "트렌치 코트"], ["니트", "기모 맨투맨"]),
+    (5, 9, ["울 코트", "경량 패딩"], ["니트", "기모 후드티"]),
+    (0, 5, ["패딩", "두꺼운 코트"], ["두꺼운 니트", "기모 맨투맨"]),
+    (-5, 0, ["두꺼운 패딩"], ["발열 내의 + 니트"]),
+    (None, -5, ["방한 패딩"], ["발열 내의 + 플리스"]),
 ]
 
 
-def rain_summary(probs):
+def number(value, lo, hi):
+    """문자열, 결측 기호, 범위 밖 값은 수집 경계에서 정리한다."""
+    try:
+        value = float(value)
+    except (ValueError, TypeError):
+        return None
+    return value if lo <= value <= hi else None
+
+
+def precipitation_type(texts):
+    """공급자가 명시한 현상만 모은다. 기온으로 비·눈을 추론하지 않는다."""
+    kinds = set()
+    for text in texts:
+        text = text or ""
+        if "진눈깨비" in text:
+            kinds.add("진눈깨비")
+            text = text.replace("진눈깨비", "")
+        if "눈" in text or "폭설" in text or "강설" in text:
+            kinds.add("눈")
+        if "비" in text or "소나기" in text:
+            kinds.add("비")
+    if len(kinds) == 1:
+        return next(iter(kinds))
+    return "비·눈" if kinds else "강수"
+
+
+def rain_summary(probs, texts=None, period="시간별"):
     """서비스별 강수확률 dict {서비스: 0~100} → 통합 강수 정보 dict.
     확률 = 중앙값(4개면 가운데 두 값 평균). 일치도는 별도 축."""
-    vals = {k: v for k, v in probs.items() if v is not None}
+    vals = {k: p for k, v in probs.items() if (p := number(v, 0, 100)) is not None}
     if not vals:
         return None
-    arr = sorted(vals.values())
+    arr = list(vals.values())
     n = len(arr)
 
-    median = (arr[n // 2 - 1] + arr[n // 2]) / 2 if n % 2 == 0 else arr[n // 2]
-    final = max(0, min(100, int(round(median))))
+    center = median(arr)
+    final = round(center)
 
     label = short = None
     for hi, lb, sh in RAIN_LABELS:
@@ -212,14 +242,15 @@ def rain_summary(probs):
 
     # 일치도: Spread(최고-최저)는 극단값 하나에 휘둘리는 지표라 그대로 쓰지 않는다.
     # 3개가 20%p 이내로 뭉쳐 있고 하나만 40%p 이상 튀면 "3:1 소수의견"으로 보고
-    # 일치도는 합의된 3개의 Spread로 계산한다.
+    # 소수 의견을 별도로 표시한다.
+    minority = False
     spread = max(arr) - min(arr)
     if n == 4:
-        outlier_key = max(vals, key=lambda k: abs(vals[k] - median))
+        outlier_key = max(vals, key=lambda k: abs(vals[k] - center))
         trio = sorted(v for k, v in vals.items() if k != outlier_key)
         trio_spread = trio[-1] - trio[0]
         if trio_spread <= 20 and abs(vals[outlier_key] - trio[1]) >= 40:
-            spread = trio_spread
+            minority = True
 
     agr_code = agr_text = None
     for hi, code, text in AGREEMENT_BANDS:
@@ -233,20 +264,25 @@ def rain_summary(probs):
     if n == 4 and high60 == 2 and low20 == 2:
         agr_code, agr_text = "VERY_LOW", "예보 크게 엇갈림"
 
-    return {"확률": final, "문구": label, "짧은문구": short,
+    if n == 1:
+        agr_code, agr_text = "INSUFFICIENT", "비교 자료 부족"
+    elif minority:
+        agr_code, agr_text = "MINORITY", "소수 의견 있음"
+
+    kind = precipitation_type((texts or {}).get(k) for k in vals)
+    if final >= 60:
+        short = kind + (" 유력" if final >= 80 else " 가능성 높음")
+    elif kind != "강수" and final >= 20:
+        short = kind + (" 가능성 낮음" if final < 40 else " 가능성 보통")
+    return {"확률": final, "문구": label.replace("강수", kind), "짧은문구": short,
+            "형태": kind, "범위": period, "제공사별": vals,
             "일치도": agr_code, "일치도문구": agr_text}
 
 
 def avg_drop(values):
-    """최고·최저 각 1개 제외 후 평균 (온도 통합용)."""
-    vals = sorted(v for v in values if v is not None)
-    if len(vals) > 1:
-        vals = vals[1:]
-    if len(vals) > 1:
-        vals = vals[:-1]
-    if not vals:
-        return None
-    return round(sum(vals) / len(vals), 1)
+    """4사일 때 가운데 두 값의 평균. 2사만 있으면 두 값의 평균."""
+    vals = [t for v in values if (t := number(v, -90, 65)) is not None]
+    return round(median(vals), 1) if vals else None
 
 
 def clothes_at(temp):
@@ -320,137 +356,117 @@ def ref_temp(tmin, tmax, ratio):
     return snap_half(tmin + (tmax - tmin) * ratio)
 
 
-def scrape_region(region_code, kst_now, normals):
-    kst_today = kst_now.date()
-    """지역코드 하나를 스크래핑해 계산된 예보 dict를 반환."""
-    html = http_read("https://weather.naver.com/compare/" + region_code, timeout=15)
-    marker = "var blockApiResult = "
-    idx = html.find(marker)
-    if idx < 0:
-        raise SystemExit("blockApiResult 없음 (페이지 구조 변경?)")
-    data, _ = json.JSONDecoder().raw_decode(html, idx + len(marker))
+SLOTS = (("오전", AM_HOUR, 0.15, 0.50), ("오후", PM_HOUR, 0.60, 1.00),
+         ("저녁", EV_HOUR, 0.10, 0.80))
+
+
+def parse_forecasts(html, code):
+    marker = re.search(r"\bvar\s+blockApiResult\s*=\s*", html)
+    if not marker:
+        raise ValueError("네이버 예보 데이터를 찾을 수 없습니다")
+    data, _ = json.JSONDecoder().raw_decode(html, marker.end())
     cr = data["results"]["choiceResult"]
     region = cr["selectedRegion~~1"]["naverRegion"]
-    region_name = " ".join(filter(None, [region.get("lareaNm"), region.get("mareaNm"), region.get("sareaNm")]))
-    lat = region.get("latitude") or 37.5665   # 좌표가 없으면 서울 시청 기준
-    lon = region.get("longitude") or 126.978
-    provider_map = cr["compareWeeklyFcast~~1"]["domesticWeeklyListMap"]
-    hourly_map = (cr.get("compareHourlyFcast~~1") or {}).get("domesticHourlyListMap") or {}
+    if str(region.get("naverRgnCd", code)) != code:
+        raise ValueError("요청한 지역과 응답 지역이 다릅니다")
+    weekly = cr["compareWeeklyFcast~~1"]["domesticWeeklyListMap"]
+    hourly = (cr.get("compareHourlyFcast~~1") or {}).get("domesticHourlyListMap") or {}
+    by_date, by_hour = {}, {}
+    for provider, items in weekly.items():
+        for item in items or []:
+            by_date.setdefault(item["aplYmd"], {})[provider] = item
+    for provider, items in hourly.items():
+        for item in items or []:
+            try:
+                hour = int(item.get("aplTm"))
+            except (TypeError, ValueError):
+                continue
+            by_hour.setdefault((item.get("aplYmd"), hour), {})[provider] = item
+    return region, by_date, by_hour
 
-    def hourly_united(ymd, hour):
-        """해당 날짜·시각의 4사 시간별 온도를 최고·최저 제외 평균으로 통합."""
-        vals = []
-        for plist in hourly_map.values():
-            for h in plist:
-                try:
-                    if h.get("aplYmd") == ymd and int(h.get("aplTm")) == hour:
-                        vals.append(h.get("tmpr"))
-                        break
-                except (TypeError, ValueError):
-                    continue
-        return avg_drop(vals)
 
-    def hourly_rain_probs(ymd, hour):
-        """해당 날짜·시각의 서비스별 강수확률 dict (시간별 예보가 없으면 빈 dict).
-        시간별 rainProb는 일자별과 달리 문자열('10')로 오므로 숫자로 변환한다."""
-        probs = {}
-        for provider, plist in hourly_map.items():
-            for h in plist:
-                try:
-                    if h.get("aplYmd") == ymd and int(h.get("aplTm")) == hour:
-                        if h.get("rainProb") is not None:
-                            probs[provider] = float(h.get("rainProb"))
-                        break
-                except (TypeError, ValueError):
-                    continue
-        return probs
+def combine_rain(items, prefix=""):
+    prob_key = prefix + "RainProb" if prefix else "rainProb"
+    text_key = prefix + "WetrTxt" if prefix else "wetrTxt"
+    return rain_summary({k: v.get(prob_key) for k, v in items.items()},
+                        {k: v.get(text_key) for k, v in items.items()},
+                        {"am": "오전", "pm": "오후", "": "시간별"}[prefix])
 
-    by_date = {}
-    for provider, plist in provider_map.items():
-        for d in plist:
-            e = by_date.setdefault(d["aplYmd"], {"day": d.get("dayString"),
-                                                 "min": [], "max": [], "am": {}, "pm": {}})
-            e["min"].append(d.get("minTmpr"))
-            e["max"].append(d.get("maxTmpr"))
-            e["am"][provider] = d.get("amRainProb")
-            e["pm"][provider] = d.get("pmRainProb")
 
-    # 날짜별 통합 최저/최고를 먼저 계산 (기준일 차이 계산에 필요)
-    temps = {ymd: (avg_drop(e["min"]), avg_drop(e["max"])) for ymd, e in by_date.items()}
+def make_slot(hourly, weekly, prefix, tmin, tmax, ratio, fallback):
+    actual = avg_drop(row.get("tmpr") for row in hourly.values())
+    if actual is not None:
+        temp, source = snap_half(actual), "시간별"
+    elif ratio is not None:
+        temp, source = ref_temp(tmin, tmax, ratio), "비율 추정"
+    else:
+        temp, source = ref_temp(tmin, tmax, fallback), "공식 추정"
+    return {"기준온도": temp, "온도산출방식": source,
+            "강수": combine_rain(hourly) or combine_rain(weekly, prefix)}
 
-    def anchor_ratio(hour, lo, hi):
-        """기준일(그 시각 전=오늘, 지났으면 다음날)의 실제 시간별 온도로
-        '일교차 대비 위치 비율'을 구한다: (기준시각 온도 − 기준일 최저) / 기준일 일교차.
-        절대 차이 대신 비율을 쓰는 이유: 일교차가 다른 먼 날짜에 절대 차이를 더하면
-        최고기온을 넘는 등 불안정하다. [lo, hi]로 제한해 극단값도 막는다."""
-        basis = kst_today if kst_now.hour < hour else kst_today + datetime.timedelta(days=1)
-        bymd = basis.strftime("%Y%m%d")
-        t_hour = hourly_united(bymd, hour)
-        tmin_b, tmax_b = temps.get(bymd, (None, None))
-        if t_hour is None or tmin_b is None or tmax_b is None:
-            return None
-        rng = tmax_b - tmin_b
-        if rng < 2:  # 일교차가 너무 작으면 비율이 불안정 → 예비 공식으로
-            return None
-        return min(max((t_hour - tmin_b) / rng, lo), hi)
 
-    ratio_am = anchor_ratio(AM_HOUR, 0.15, 0.50)
-    ratio_pm = anchor_ratio(PM_HOUR, 0.60, 1.00)
-    ratio_ev = anchor_ratio(EV_HOUR, 0.10, 0.80)
+def build_region(html, code, now, normals, previous=None):
+    region, by_date, by_hour = parse_forecasts(html, code)
+    name = " ".join(filter(None, (region.get(k) for k in ("lareaNm", "mareaNm", "sareaNm"))))
+    lat, lon = region.get("latitude") or 37.5665, region.get("longitude") or 126.978
+    dates = [now.date() + datetime.timedelta(days=i) for i in range(10)]
+    old_days = {d["날짜"]: d for d in (previous or {}).get("일자별", [])}
+    ranges = {}
+    for date in dates:
+        rows = by_date.get(date.strftime("%Y%m%d"), {}).values()
+        low = avg_drop(row.get("minTmpr") for row in rows)
+        high = avg_drop(row.get("maxTmpr") for row in rows)
+        if low is None or high is None or high < low:
+            raise ValueError(f"{date} 최저·최고기온 누락 또는 역전")
+        ranges[date] = (low, high)
+
+    ratios = {}
+    for slot, hour, lo, hi in SLOTS:
+        basis = dates[0] if now.hour < hour else dates[1]
+        low, high = ranges[basis]
+        rows = by_hour.get((basis.strftime("%Y%m%d"), hour), {})
+        t = avg_drop(row.get("tmpr") for row in rows.values())
+        if t is not None and high - low >= 2:
+            ratios[slot] = min(max((t - low) / (high - low), lo), hi)
 
     days = []
-    for ymd in sorted(by_date):
-        e = by_date[ymd]
-        day_date = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:]))
-        tmin, tmax = temps[ymd]
-        rise = sunrise_hour(lat, lon, day_date)
-        # 기준온도 우선순위: ① 그날의 실제 시간별 예보값(오늘~모레쯤 제공)
-        # → ② 기준일 비율 근사(그날 최저 + 그날 일교차 × 비율) → ③ 예비 공식
-        h_am = hourly_united(ymd, AM_HOUR)
-        h_pm = hourly_united(ymd, PM_HOUR)
-        h_ev = hourly_united(ymd, EV_HOUR)
-        has_range = tmin is not None and tmax is not None
-        if h_am is not None:
-            t_am = snap_half(h_am)
-        elif ratio_am is not None and has_range:
-            t_am = snap_half(tmin + (tmax - tmin) * ratio_am)
-        else:
-            t_am = ref_temp(tmin, tmax, am_ratio_for(lat, lon, day_date)[0])
-        if h_pm is not None:
-            t_pm = snap_half(h_pm)
-        elif ratio_pm is not None and has_range:
-            t_pm = snap_half(tmin + (tmax - tmin) * ratio_pm)
-        else:
-            t_pm = ref_temp(tmin, tmax, PM_RATIO)
-        if h_ev is not None:
-            t_ev = snap_half(h_ev)
-        elif ratio_ev is not None and has_range:
-            t_ev = snap_half(tmin + (tmax - tmin) * ratio_ev)
-        else:
-            t_ev = ref_temp(tmin, tmax, EV_RATIO)
-        # 하루 옷차림 통합: 옷은 아침에 한 번 입으므로 시간대별이 아니라 하루 한 벌.
-        # 상의 = 가장 따뜻한 시간대 기준(낮에 안 덥게), 외투 = 가장 추운 시간대 기준
-        # (아침·저녁에 걸치게) — 레이어링 원리.
-        temps_day = [t for t in (t_am, t_pm, t_ev) if t is not None]
-        outer, _ = clothes_at(min(temps_day)) if temps_day else ([], [])
-        _, top = clothes_at(max(temps_day)) if temps_day else ([], [])
-        days.append({
-            "날짜": "%s-%s-%s" % (ymd[:4], ymd[4:6], ymd[6:]),
-            "요일": e["day"],
-            "계절": season_feel(day_date, tmin, tmax),
-            "일출": "%02d:%02d" % (int(rise), int(rise % 1 * 60)),
-            "최저온도": tmin, "최고온도": tmax,
-            # 강수도 같은 우선순위: 그 시각의 실제 시간별 확률(4사) 우선,
-            # 없는 날짜는 일자별 오전/오후 확률로 대체(저녁은 오후로, KMA '오후'=자정까지)
-            "오전": {"기준온도": t_am,
-                    "강수": rain_summary(hourly_rain_probs(ymd, AM_HOUR) or e["am"])},
-            "오후": {"기준온도": t_pm,
-                    "강수": rain_summary(hourly_rain_probs(ymd, PM_HOUR) or e["pm"])},
-            "저녁": {"기준온도": t_ev,
-                    "강수": rain_summary(hourly_rain_probs(ymd, EV_HOUR) or e["pm"])},
-            "옷차림": {"외투": outer, "상의": top},
-        })
+    for date in dates:
+        key = date.strftime("%Y%m%d")
+        low, high = ranges[date]
+        am_ratio, rise = am_ratio_for(lat, lon, date)
+        defaults = {"오전": am_ratio, "오후": PM_RATIO, "저녁": EV_RATIO}
+        day = {"날짜": date.isoformat(), "요일": "월화수목금토일"[date.weekday()],
+               "계절": season_feel(date, low, high),
+               "일출": "%02d:%02d" % (int(rise), int(rise % 1 * 60)),
+               "최저온도": low, "최고온도": high}
+        for slot, hour, _, _ in SLOTS:
+            if date == now.date() and hour < now.hour:
+                # 지난 시각을 다음 날 비율이나 반일 확률로 다시 만들지 않는다.
+                saved = old_days.get(date.isoformat(), {}).get(slot) or {}
+                day[slot] = {**saved, "지난시각": True}
+                # 기존 파일의 '비 유력'은 형태 근거 없이 만들어진 문구다.
+                prior = saved.get("강수")
+                if prior and "형태" not in prior:
+                    day[slot]["강수"] = {**prior, "문구": "강수 형태 미확인",
+                                       "짧은문구": "강수", "형태": "강수"}
+                continue
+            day[slot] = make_slot(by_hour.get((key, hour), {}), by_date[key],
+                                  "am" if slot == "오전" else "pm", low, high,
+                                  ratios.get(slot), defaults[slot])
+        temps = [day[k]["기준온도"] for k, *_ in SLOTS if day[k].get("기준온도") is not None]
+        day["옷차림"] = ({"외투": clothes_at(min(temps))[0], "상의": clothes_at(max(temps))[1]}
+                       if temps else None)
+        days.append(day)
 
+    result = {"지역코드": code, "지역명": name or code,
+              "제공사": sorted({p for rows in by_date.values() for p in rows}),
+              "일자별": days, "평년비교": compare_normals(days, normals),
+              "업데이트": timestamp(now)}
+    add_yesterday(result, previous or {}, now.date())
+    return result
+
+
+def compare_normals(days, normals):
     # 열흘 요약: 예보 열흘의 최저/최고 평균 vs 같은 기간 평년(1991~2020, 서울)의 최저/최고 평균
     compare = None
     if normals:
@@ -474,70 +490,65 @@ def scrape_region(region_code, kst_now, normals):
                        "최고차": round(avg(f_max) - avg(n_max), 1),
                        "관측소": "서울"}
 
-    return {"지역코드": region_code, "지역명": region_name,
-            "제공사": sorted(provider_map.keys()), "일자별": days,
-            "평년비교": compare}
+    return compare
 
 
-kst_now = datetime.datetime.utcnow() + datetime.timedelta(hours=9)
-kst_today = kst_now.date()
+def add_yesterday(region, previous, today):
+    yesterday = (today - datetime.timedelta(days=1)).isoformat()
+    old = next((d for d in previous.get("일자별", []) if d["날짜"] == yesterday), None)
+    kept = previous.get("어제") or {}
+    if old and old.get("최저온도") is not None and old.get("최고온도") is not None:
+        kept = {"날짜": yesterday, "최저": old["최저온도"], "최고": old["최고온도"]}
+    region["어제"] = kept if kept.get("날짜") == yesterday else None
+    region["어제비교"] = None
+    if region["어제"]:
+        current = region["일자별"][0]
+        region["어제비교"] = {"날짜": today.isoformat(),
+                           "어제최저": kept["최저"], "어제최고": kept["최고"],
+                           "최저차": round(current["최저온도"] - kept["최저"], 1),
+                           "최고차": round(current["최고온도"] - kept["최고"], 1)}
 
-try:
-    daily_normals = fetch_daily_normals(kst_today - datetime.timedelta(days=1),
-                                        kst_today + datetime.timedelta(days=10))
-    print("평년값 조회 성공 (기상자료개방포털, %d일치)" % len(daily_normals))
-except Exception as exc:
-    daily_normals = None
-    print("평년값 조회 실패, 평년 비교 생략:", exc)
 
-regions = {}
-for code in REGIONS:
-    regions[code] = scrape_region(code, kst_now, daily_normals)
-    print("수집:", regions[code]["지역명"], len(regions[code]["일자별"]), "일치")
-    time.sleep(1)  # 네이버에 연속 요청 간 간격
+def timestamp(now):
+    return now.strftime("%Y-%m-%d %H:%M KST")
 
-# 어제 대비: 예보는 오늘부터라 어제 값은 직전 data.json에서 가져온다.
-# (어제 마지막 갱신의 당일 예보 = 어제 최저/최고의 가장 정확한 근사)
-# 오늘 첫 갱신에서 찾은 값은 "어제" 필드로 보존해 당일 내내 이어진다.
-yesterday_iso = (kst_today - datetime.timedelta(days=1)).isoformat()
-today_iso = kst_today.isoformat()
 
-def yesterday_temps(old_region):
-    if not old_region:
-        return None
-    for d in old_region.get("일자별", []):
-        if (d.get("날짜") == yesterday_iso
-                and d.get("최저온도") is not None and d.get("최고온도") is not None):
-            return {"날짜": yesterday_iso, "최저": d["최저온도"], "최고": d["최고온도"]}
-    kept = old_region.get("어제")
-    if kept and kept.get("날짜") == yesterday_iso:
-        return kept
-    return None
+def collect(now, normals, previous):
+    regions = {}
+    success = 0
+    for code in REGIONS:
+        old = previous.get("지역들", {}).get(code)
+        try:
+            html = http_read("https://weather.naver.com/compare/" + code, timeout=15)
+            regions[code] = build_region(html, code, now, normals, old)
+            success += 1
+            print("수집:", regions[code]["지역명"])
+        except Exception as exc:
+            print(f"::warning::지역 {code} 갱신 실패 ({exc})")
+            if old:
+                regions[code] = {**old, "갱신실패": True,
+                                 "업데이트": old.get("업데이트") or previous.get("업데이트")}
+        time.sleep(1)
+    if not success:
+        raise RuntimeError("모든 지역의 수집 실패. 기존 파일을 유지합니다.")
+    default = REGIONS[0] if REGIONS[0] in regions else next(iter(regions))
+    return {"기본지역": default, "지역들": regions, "업데이트": timestamp(now)}
 
-try:
-    with open("data.json", encoding="utf-8") as f:
-        prev_regions = json.load(f).get("지역들", {})
-except Exception:
-    prev_regions = {}
 
-for code, region in regions.items():
-    y = yesterday_temps(prev_regions.get(code))
-    region["어제"] = y
-    today_entry = next((d for d in region["일자별"] if d["날짜"] == today_iso), None)
-    if y and today_entry:
-        region["어제비교"] = {
-            "어제최저": y["최저"], "어제최고": y["최고"],
-            "최저차": round(today_entry["최저온도"] - y["최저"], 1),
-            "최고차": round(today_entry["최고온도"] - y["최고"], 1),
-        }
-    else:
-        region["어제비교"] = None
+def main():
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    path = Path("data.json")
+    previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    try:
+        normals = fetch_daily_normals(now.date(), now.date() + datetime.timedelta(days=9))
+    except Exception as exc:
+        normals = None
+        print("평년값 조회 실패, 평년 비교 생략:", exc)
+    data = collect(now, normals, previous)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8")
+    temp.replace(path)
 
-result = {
-    "기본지역": REGIONS[0],
-    "지역들": regions,
-    "업데이트": kst_now.strftime("%Y-%m-%d %H:%M") + " KST",
-}
-with open("data.json", "w", encoding="utf-8") as f:
-    json.dump(result, f, ensure_ascii=False, indent=1)
-print("저장됨:", len(regions), "개 지역")
+
+if __name__ == "__main__":
+    main()
