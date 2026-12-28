@@ -35,6 +35,7 @@ def http_read(url, data=None, timeout=20, tries=3):
 
 # 조회할 지역 목록 (첫 번째가 기본 지역). 코드는 weather.naver.com/compare/{코드} 주소의 숫자.
 # 지역 추가: 네이버 날씨에서 해당 동네 비교 페이지를 열고 주소 끝 코드를 여기 붙이면 된다.
+GEONIP = "14110107"  # 제주특별자치도 제주시 건입동
 REGIONS = [
     "09650101",  # 서울 서초구 방배동 — 기본
     "09140125",  # 서울 중구 충무로2가
@@ -50,6 +51,7 @@ REGIONS = [
     "02285104",  # 경기 고양시 일산동구 장항동 — 라페스타·웨스턴돔
     "02220113",  # 경기 평택시 평택동 — 평택역 로데오
     "09350105",  # 서울 노원구 상계동 — 노원역 문화의거리
+    GEONIP,
 ]
 
 # ==================================================
@@ -78,39 +80,52 @@ AGREEMENT_BANDS = [
 ]
 
 # ==================================================
-# 평년값: 기상청 1991~2020 일별 평년값, 서울(108) 지점
+# 평년값: 수도권은 서울(108), 건입동은 제주(184) 관측소 기준
 # 갱신할 때마다 기상자료개방포털(data.kma.go.kr)에서 예보 기간(열흘)만 조회한다.
 # 조회에 실패하면 평년 비교("평년비교")는 생략된다(페이지에서 카드 숨김).
 # ==================================================
+STATION_NAMES = {108: "서울", 184: "제주"}
+
+
+def station_for(code):
+    return 184 if code == GEONIP else 108
+
+
 NORMALS_URL = "https://data.kma.go.kr/climate/average30Years/selectAverage30YearsList.do"
 NORMALS_BASE = ("pgmNo=113&menuNo=652&serviceSe=F00101&selectType=1&mddlClssCd=SFC01"
-                "&schStnId=108&startYear=2021&schGubun=3")
+                "&schStnId={station}&startYear=2021&schGubun=3")
 
 
-def _fetch_normals_span(sm, sd, em, ed):
+def _fetch_normals_span(station, sm, sd, em, ed):
     """(시작월/일 ~ 끝월/일) 구간의 일별 평년값을 조회해 {(월,일): (최저,최고)} 반환."""
-    params = NORMALS_BASE + "&startMonth=%d&startDay=%02d&endMonth=%d&endDay=%02d" % (sm, sd, em, ed)
+    params = (NORMALS_BASE.format(station=station)
+              + f"&startMonth={sm}&startDay={sd:02d}&endMonth={em}&endDay={ed:02d}")
     html = http_read(NORMALS_URL, data=params.encode())
+    # 다른 지점의 값이 섞이지 않도록 응답에 표시된 관측소를 확인한다.
     table = {}
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
         cells = [re.sub(r"<[^>]+>|\s+", " ", c).strip()
                  for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
         # 형식: [MM-DD, 평균, 최고, 최저, 강수량] (하루짜리 조회는 지점명 열이 끼므로 길이로 구분)
         if len(cells) >= 5 and re.match(r"\d\d-\d\d$", cells[0]):
+            name = re.search(r'<th[^>]*scope="row"[^>]*>([^<]+)</th>', row)
             off = 1 if not re.match(r"-?\d", cells[1]) else 0  # 지점명 열이 있으면 건너뜀
+            returned = name.group(1).strip() if name else (cells[1] if off else None)
+            if returned and returned != STATION_NAMES[station]:
+                raise ValueError("평년값 관측소 불일치")
             m, d = int(cells[0][:2]), int(cells[0][3:])
             table[(m, d)] = (float(cells[3 + off]), float(cells[2 + off]))  # (최저, 최고)
     return table
 
 
-def fetch_daily_normals(start_date, end_date):
+def fetch_daily_normals(station, start_date, end_date):
     """예보 기간의 일별 평년값 조회. 연말→연초로 걸치면 두 번 나눠 합친다."""
     if (start_date.month, start_date.day) <= (end_date.month, end_date.day):
-        table = _fetch_normals_span(start_date.month, start_date.day,
+        table = _fetch_normals_span(station, start_date.month, start_date.day,
                                     end_date.month, end_date.day)
     else:
-        table = _fetch_normals_span(start_date.month, start_date.day, 12, 31)
-        table.update(_fetch_normals_span(1, 1, end_date.month, end_date.day))
+        table = _fetch_normals_span(station, start_date.month, start_date.day, 12, 31)
+        table.update(_fetch_normals_span(station, 1, 1, end_date.month, end_date.day))
     # 서버가 구간 요청에도 1년치를 돌려주는 경우가 있어, 필요한 날짜만 골라낸다
     wanted = set()
     cur = start_date
@@ -122,6 +137,17 @@ def fetch_daily_normals(start_date, end_date):
     if len(table) < expected - 1:  # 2/29 등 하루 누락은 허용
         raise ValueError("일별 평년값 %d/%d일치만 수신" % (len(table), expected))
     return table
+
+
+def load_normals(today):
+    """관측소마다 한 번만 조회하고 실패한 지점의 평년 비교만 생략한다."""
+    by_station = {}
+    for station in sorted({station_for(code) for code in REGIONS}):
+        try:
+            by_station[station] = fetch_daily_normals(station, today, today + datetime.timedelta(days=9))
+        except Exception as exc:
+            print(f"::warning::{STATION_NAMES[station]} 평년값 조회 실패, 비교 생략 ({exc})")
+    return by_station
 
 
 def normal_temp(normals, date, kind):
@@ -460,14 +486,14 @@ def build_region(html, code, now, normals, previous=None):
 
     result = {"지역코드": code, "지역명": name or code,
               "제공사": sorted({p for rows in by_date.values() for p in rows}),
-              "일자별": days, "평년비교": compare_normals(days, normals),
+              "일자별": days, "평년비교": compare_normals(days, normals, station_for(code)),
               "업데이트": timestamp(now)}
     add_yesterday(result, previous or {}, now.date())
     return result
 
 
-def compare_normals(days, normals):
-    # 열흘 요약: 예보 열흘의 최저/최고 평균 vs 같은 기간 평년(1991~2020, 서울)의 최저/최고 평균
+def compare_normals(days, normals, station):
+    # 열흘 요약: 예보 열흘의 최저/최고 평균 vs 같은 기간 평년(1991~2020)의 최저/최고 평균
     compare = None
     if normals:
         f_min, f_max, n_min, n_max = [], [], [], []
@@ -488,7 +514,7 @@ def compare_normals(days, normals):
                        "최저차": round(avg(f_min) - avg(n_min), 1),
                        "예보최고평균": avg(f_max), "평년최고평균": avg(n_max),
                        "최고차": round(avg(f_max) - avg(n_max), 1),
-                       "관측소": "서울"}
+                       "관측소": STATION_NAMES[station]}
 
     return compare
 
@@ -513,13 +539,14 @@ def timestamp(now):
     return now.strftime("%Y-%m-%d %H:%M KST")
 
 
-def collect(now, normals, previous):
+def collect(now, normals_by_station, previous):
     regions = {}
     success = 0
     for code in REGIONS:
         old = previous.get("지역들", {}).get(code)
         try:
             html = http_read("https://weather.naver.com/compare/" + code, timeout=15)
+            normals = (normals_by_station or {}).get(station_for(code))
             regions[code] = build_region(html, code, now, normals, old)
             success += 1
             print("수집:", regions[code]["지역명"])
@@ -539,12 +566,7 @@ def main():
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     path = Path("data.json")
     previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    try:
-        normals = fetch_daily_normals(now.date(), now.date() + datetime.timedelta(days=9))
-    except Exception as exc:
-        normals = None
-        print("평년값 조회 실패, 평년 비교 생략:", exc)
-    data = collect(now, normals, previous)
+    data = collect(now, load_normals(now.date()), previous)
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8")
     temp.replace(path)

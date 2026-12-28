@@ -10,7 +10,7 @@ NOW = dt.datetime(2026, 12, 27, 17)
 CODE = weather.REGIONS[0]
 
 
-def page(length=10):
+def page(length=10, code=CODE):
     days = [{"aplYmd": (NOW + dt.timedelta(days=i)).strftime("%Y%m%d"),
              "minTmpr": -10, "maxTmpr": 2,
              "amRainProb": 10, "pmRainProb": 80, "pmWetrTxt": "흐리고 가끔 눈"}
@@ -18,7 +18,7 @@ def page(length=10):
     hourly = [{"aplYmd": "20261227", "aplTm": "19", "tmpr": -2,
                "rainProb": "65", "wetrTxt": "눈"}]
     result = {
-        "selectedRegion~~1": {"naverRegion": {"naverRgnCd": CODE, "sareaNm": "방배동"}},
+        "selectedRegion~~1": {"naverRegion": {"naverRgnCd": code, "sareaNm": "건입동" if code == weather.GEONIP else "방배동"}},
         "compareWeeklyFcast~~1": {"domesticWeeklyListMap": {"KMA": days}},
         "compareHourlyFcast~~1": {"domesticHourlyListMap": {"KMA": hourly}},
     }
@@ -97,3 +97,40 @@ class ForecastTest(unittest.TestCase):
             self.assertEqual(len(data["지역들"][CODE]["일자별"]), 10)
             with self.assertRaises(RuntimeError):
                 weather.collect(NOW, None, old)
+
+    def test_geonip_uses_jeju_normals(self):
+        self.assertEqual(weather.REGIONS[0], "09650101")
+        self.assertEqual(weather.REGIONS.count("14110107"), 1)
+        self.assertEqual(weather.station_for("14110107"), 184)
+        for code in weather.REGIONS:
+            if code != "14110107":
+                self.assertEqual(weather.station_for(code), 108)
+        normals = {108: {(12, 27): (-5, 2)}, 184: {(12, 27): (4, 9)}}
+        with patch.object(weather, "REGIONS", [CODE, weather.GEONIP]), \
+                patch.object(weather, "http_read", side_effect=[page(), page(code=weather.GEONIP)]), \
+                patch.object(weather.time, "sleep"):
+            regions = weather.collect(NOW, normals, {})["지역들"]
+        self.assertEqual(regions[CODE]["평년비교"]["관측소"], "서울")
+        jeju = regions[weather.GEONIP]["평년비교"]
+        self.assertEqual(jeju["관측소"], "제주")
+        self.assertEqual(jeju["평년최저평균"], 4)
+
+    def test_station_failure_does_not_override_other_normals(self):
+        seoul = {(12, 27): (-5, 2)}
+        with patch.object(weather, "fetch_daily_normals", side_effect=[seoul, OSError()]) as fetch, \
+                patch("builtins.print"):
+            self.assertEqual(weather.load_normals(NOW.date()), {108: seoul})
+        self.assertEqual([call.args[0] for call in fetch.call_args_list], [108, 184])
+
+    def test_jeju_station_in_both_years(self):
+        row = '<tr><td>{}</td><th scope="row">제주</th><td>7</td><td>9</td><td>4</td><td>1</td></tr>'
+        with patch.object(weather, "http_read", side_effect=[row.format("12-31"), row.format("01-01")]) as read:
+            result = weather.fetch_daily_normals(184, dt.date(2026, 12, 31), dt.date(2027, 1, 1))
+        self.assertEqual(result, {(12, 31): (4, 9), (1, 1): (4, 9)})
+        for call in read.call_args_list:
+            self.assertIn(b"&schStnId=184&", call.kwargs["data"])
+
+    def test_wrong_station_is_rejected(self):
+        row = '<tr><td>01-01</td><th scope="row">서울</th><td>0</td><td>2</td><td>-5</td><td>0</td></tr>'
+        with patch.object(weather, "http_read", return_value=row), self.assertRaises(ValueError):
+            weather._fetch_normals_span(184, 1, 1, 1, 1)

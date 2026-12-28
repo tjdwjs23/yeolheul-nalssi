@@ -1481,7 +1481,7 @@ function overview(days, cmp) {
   const summary = rainy ? "강수확률 60% 이상인 날 " + rainy + "일"
     : missing ? "확인된 강수확률 중 60% 이상 없음" : "강수확률 60% 이상인 날은 없어요";
   return `<section class="card overview">
-    <div class="ov-title">${title} 요약${cmp ? " · 평년(1991~2020, 서울 기준) 대비" : ""}</div>
+    <div class="ov-title">${title} 요약${cmp ? ` · 평년(1991~2020, ${esc(cmp.관측소 || "서울")} 기준) 대비` : ""}</div>
     ${cmp ? line("최저", cmp.최저차, cmp.예보최저평균, cmp.평년최저평균)
           + line("최고", cmp.최고차, cmp.예보최고평균, cmp.평년최고평균) : ""}
     <div class="ov-sub">${summary}${missing ? " · 일부 자료 없음" : ""}</div>
